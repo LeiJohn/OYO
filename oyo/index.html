@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OYO: Philippines' Best Online Hotel Booking Site for Sanitized Stays</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=32&q=80">
+  
+  <!-- FontAwesome Icon Sets -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- External Stylesheets -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- ES6 Importmap for Firebase CDN SDK imports inside ES6 modules -->
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       HEADER & NAVIGATION SECTION
+       ========================================================================== -->
+  <header class="oyo-header">
+    <div class="container header-container">
+      <div class="oyo-logo-wrapper">
+        <a href="#home" class="oyo-logo-text">OYO</a>
+        <span class="oyo-logo-dot">.</span>
+      </div>
+
+      <nav class="nav-links">
+        <a href="#bookings" class="nav-link" id="header-bookings-link"><i class="fas fa-ticket-alt"></i> My Bookings</a>
+        <button id="header-register-owner-btn" class="nav-link" style="color: var(--oyo-primary); font-weight: 700;"><i class="fas fa-handshake"></i> Become a Partner</button>
+        <a href="#owner-dash" class="nav-link hidden" id="header-owner-link"><i class="fas fa-store"></i> Owner Dashboard</a>
+        <a href="#staff-dash" class="nav-link hidden" id="header-staff-link"><i class="fas fa-desktop"></i> Staff Portal</a>
+        <a href="#admin" class="nav-link hidden" id="header-admin-link"><i class="fas fa-chart-line"></i> Admin Dashboard</a>
+        <span class="nav-divider"></span>
+        
+        <!-- Toggle Theme Button -->
+        <button id="theme-toggle" class="theme-toggle-btn" title="Toggle dark mode">
+          <i class="fas fa-moon"></i>
+        </button>
+        
+        <!-- Login Button -->
+        <button id="header-login-btn" class="header-action-btn">Login / Signup</button>
+        
+        <!-- Profile Droplist (Authenticated) -->
+        <div id="header-user-avatar-wrapper" class="user-profile-widget hidden">
+          <div class="user-avatar" id="user-avatar-letter">G</div>
+          <span class="user-display-name" id="user-display-name">Guest Traveler</span>
+          <button id="header-logout-btn" style="color: var(--oyo-primary); font-size: 14px;" title="Logout">
+            <i class="fas fa-sign-out-alt"></i>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       MAIN CONTENTS CONTAINER
+       ========================================================================== -->
+  <main>
+    
+    <!-- 1. HOME VIEW -->
+    <section id="home-view">
+      <!-- Search Hero Banner -->
+      <div class="hero-search-section">
+        <div class="container">
+          <h1 class="hero-title">Over 174,000+ hotels and homes</h1>
+          <p class="hero-subtitle">Book cozy, sanitized budget stays at the guaranteed lowest prices worldwide.</p>
+          
+          <!-- Master Search Widget -->
+          <div class="search-widget-card hidden" id="main-search-widget">
+            
+            <!-- City Input -->
+            <div class="search-field-group">
+              <span class="search-label">Location / City</span>
+              <input type="text" id="search-city" class="search-input" placeholder="e.g. Manila, Cebu, Boracay..." value="Manila" autocomplete="off">
+              <!-- Autocomplete city drop list -->
+              <div id="search-autocomplete" class="autocomplete-dropdown hidden"></div>
+            </div>
+
+            <!-- Dates Inputs -->
+            <div class="search-field-group">
+              <span class="search-label">Check-in</span>
+              <input type="date" id="search-checkin" class="search-input">
+            </div>
+
+            <div class="search-field-group">
+              <span class="search-label">Check-out</span>
+              <input type="date" id="search-checkout" class="search-input">
+            </div>
+
+            <!-- Rooms / Guests Selector -->
+            <div class="search-field-group">
+              <span class="search-label">Guests & Rooms</span>
+              <input type="text" id="search-guests-select" class="search-input" readonly value="1 Room, 1 Guest" style="cursor: pointer;">
+              
+              <!-- Guest picker popup -->
+              <div id="guest-picker-dropdown" class="guest-picker-dropdown hidden">
+                <div class="guest-row">
+                  <div class="guest-desc">
+                    <h4>Rooms</h4>
+                    <p>Select number of rooms required</p>
+                  </div>
+                  <div class="counter-controls" id="room-counter">
+                    <button class="counter-btn minus" disabled>-</button>
+                    <span class="counter-val val">1</span>
+                    <button class="counter-btn plus">+</button>
+                  </div>
+                </div>
+                
+                <div class="guest-row">
+                  <div class="guest-desc">
+                    <h4>Guests</h4>
+                    <p>Select total guests stay</p>
+                  </div>
+                  <div class="counter-controls" id="guest-counter">
+                    <button class="counter-btn minus" disabled>-</button>
+                    <span class="counter-val val">1</span>
+                    <button class="counter-btn plus">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button class="search-action-btn" id="main-search-btn">Search</button>
+          </div>
+
+          <!-- Unauthenticated Landing Presentation CTAs -->
+          <div id="unauth-landing-ctas" class="unauth-landing-card">
+            <h2>Experience Premium Hospitality in the Philippines</h2>
+            <p>Sign up now to unlock up to 60% savings on sanitized budget stays, or list your properties as a franchise partner.</p>
+            <div class="unauth-buttons-grid">
+              <button class="unauth-btn guest-reg-trigger"><i class="fas fa-user-plus"></i> Join OYO Membership</button>
+              <button class="unauth-btn owner-reg-trigger"><i class="fas fa-handshake"></i> Become a Partner</button>
+              <button class="unauth-btn signin-trigger"><i class="fas fa-sign-in-alt"></i> Sign In to Account</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Popular Cities curated pills -->
+      <div class="curated-cities-section container">
+        <div class="section-header">
+          <h2>Trending Destinations</h2>
+          <p>Explore stays in our top rated popular travel hubs across the Philippines.</p>
+        </div>
+        <div class="cities-grid">
+          <div class="city-pill-card" data-city="Manila">Manila</div>
+          <div class="city-pill-card" data-city="Cebu">Cebu</div>
+          <div class="city-pill-card" data-city="Boracay">Boracay</div>
+          <div class="city-pill-card" data-city="Davao">Davao</div>
+          <div class="city-pill-card" data-city="Baguio">Baguio</div>
+        </div>
+      </div>
+
+      <!-- Curated collections banners -->
+      <div class="collections-section container">
+        <div class="section-header">
+          <h2>Handpicked Collections</h2>
+          <p>Curated lodging styles crafted to complement your standard style of travel.</p>
+        </div>
+        <div class="collections-grid" id="featured-collections-grid">
+          <!-- Populated in JS dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. HOTEL LISTING VIEW -->
+    <section id="listing-view" class="hidden">
+      <div class="container listing-view-container">
+        <div class="listing-grid-split">
+          
+          <!-- Filters sidebar -->
+          <aside class="filters-sidebar-card">
+            <h3 class="filter-section-title">Filters</h3>
+            
+            <!-- Price Range Filter -->
+            <div class="filter-group">
+              <h4 class="search-label" style="margin-bottom: 10px;">Max Budget per Night</h4>
+              <input type="range" id="price-slider" class="oyo-range-slider" min="500" max="6000" step="100" value="6000">
+              <div class="price-range-inputs">
+                <span>₱500</span>
+                <span id="slider-max-price" style="color: var(--oyo-primary);">₱6,000</span>
+              </div>
+            </div>
+            
+            <!-- OYO Room Collections -->
+            <div class="filter-group">
+              <h4 class="filter-section-title" style="font-size: 11px; margin-bottom: 12px; border-bottom: none;">OYO Categories</h4>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="cat-filter-cb" value="Townhouse"> Townhouse
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="cat-filter-cb" value="Flagship"> Flagship
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="cat-filter-cb" value="Capital O"> Capital O
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="cat-filter-cb" value="Spot On"> Spot On
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="cat-filter-cb" value="Collection O"> Collection O
+              </label>
+            </div>
+            
+            <!-- Room Amenities filters checklist -->
+            <div class="filter-group">
+              <h4 class="filter-section-title" style="font-size: 11px; margin-bottom: 12px; border-bottom: none;">Amenities</h4>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="amenity-filter-cb" value="AC"> AC
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="amenity-filter-cb" value="Free Wi-Fi"> Free Wi-Fi
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="amenity-filter-cb" value="TV"> TV
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="amenity-filter-cb" value="Geyser"> Geyser
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="amenity-filter-cb" value="Swimming Pool"> Swimming Pool
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="amenity-filter-cb" value="Parking"> Parking
+              </label>
+              <label class="filter-checkbox-label">
+                <input type="checkbox" class="amenity-filter-cb" value="Elevator"> Elevator
+              </label>
+            </div>
+          </aside>
+
+          <!-- Listings Card Stack -->
+          <div class="listings-main-content">
+            <div class="results-header-flex">
+              <h3 id="listings-count-text">0 OYO Hotels in Manila</h3>
+              
+              <!-- Sorting dropdown -->
+              <div class="sort-select-wrapper">
+                <span>Sort By:</span>
+                <select id="listing-sort-select" class="sort-select">
+                  <option value="popularity">Popularity</option>
+                  <option value="low-to-high">Price: Low to High</option>
+                  <option value="high-to-low">Price: High to Low</option>
+                  <option value="rating">Customer Ratings</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Dynamic Hotels list will stack here -->
+            <div class="listings-cards-stack" id="listings-cards-stack">
+              <!-- Loaders / Cards populated in JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HOTEL DETAIL VIEW -->
+    <section id="details-view" class="hidden">
+      <div class="container details-view-container" id="details-page-skeleton">
+        <!-- Rendered in JS dynamically -->
+      </div>
+    </section>
+
+    <!-- 4. USER BOOKINGS VIEW -->
+    <section id="bookings-view" class="hidden">
+      <div class="container bookings-view-container">
+        <h2>My Reservations</h2>
+        
+        <!-- Tabs Filters -->
+        <div class="bookings-status-tabs">
+          <button class="booking-tab active" data-tab="all">All Bookings</button>
+          <button class="booking-tab" data-tab="active">Active Stays</button>
+          <button class="booking-tab" data-tab="history">Past Trips</button>
+        </div>
+
+        <div class="bookings-grid" id="bookings-list-grid">
+          <!-- Populated in JS dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. OWNER DASHBOARD VIEW -->
+    <section id="owner-dash-view" class="hidden">
+      <div class="admin-layout-split">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="admin-sidebar" style="background-color: #2c303b;">
+          <div class="admin-sidebar-header">
+            <h3>Franchise Partner</h3>
+            <p id="owner-sidebar-name">Amit Patel</p>
+          </div>
+          
+          <ul class="admin-menu-list">
+            <li class="admin-menu-item active" data-owner-tab="summary">
+              <i class="fas fa-store"></i> Properties List
+            </li>
+            <li class="admin-menu-item" data-owner-tab="rooms">
+              <i class="fas fa-door-open"></i> Manage Hotel Rooms
+            </li>
+            <li class="admin-menu-item" data-owner-tab="staff">
+              <i class="fas fa-users-cog"></i> Staff Provisioning
+            </li>
+          </ul>
+        </aside>
+
+        <!-- Main Content Panel -->
+        <main class="admin-main-panel">
+          
+          <!-- Onboarding setup wizard (Rendered when no active hotels) -->
+          <div id="owner-wizard-panel" class="hidden"></div>
+
+          <!-- Main Dashboard Panels -->
+          <div id="owner-dashboard-content">
+            <div class="admin-panel-header">
+              <h2>Franchise Console</h2>
+              <div class="form-field" style="width: 250px;">
+                <select id="owner-active-hotel-selector" style="font-weight: bold; border-color: var(--oyo-primary);"></select>
+              </div>
+            </div>
+
+            <!-- Stat widgets widgets -->
+            <div class="admin-stats-grid">
+              <div class="stat-widget-card">
+                <div class="stat-icon-wrap rev"><i class="fas fa-wallet"></i></div>
+                <div class="stat-info-wrap">
+                  <h4>Total Revenue</h4>
+                  <p id="owner-revenue-text">₹0</p>
+                </div>
+              </div>
+              <div class="stat-widget-card">
+                <div class="stat-icon-wrap bk"><i class="fas fa-calendar-check"></i></div>
+                <div class="stat-info-wrap">
+                  <h4>Total Reservations</h4>
+                  <p id="owner-bookings-text">0</p>
+                </div>
+              </div>
+              <div class="stat-widget-card">
+                <div class="stat-icon-wrap ht"><i class="fas fa-door-open"></i></div>
+                <div class="stat-info-wrap">
+                  <h4>Property Rooms</h4>
+                  <p id="owner-rooms-text">0</p>
+                </div>
+              </div>
+              <div class="stat-widget-card">
+                <div class="stat-icon-wrap oc"><i class="fas fa-percent"></i></div>
+                <div class="stat-info-wrap">
+                  <h4>Avg Occupancy</h4>
+                  <p id="owner-occupancy-text">0%</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic Owner Tab Panels -->
+            
+            <!-- Tab 1: Properties List Summary -->
+            <div id="owner-panel-summary">
+              <h3 style="font-family: var(--font-display); margin-bottom: 20px;">My Registered Properties</h3>
+              <div class="bookings-grid" id="owner-hotels-grid-list"></div>
+            </div>
+
+            <!-- Tab 2: Manage Hotel Rooms -->
+            <div id="owner-panel-rooms" class="hidden">
+              <div class="admin-trends-grid" style="grid-template-columns: 1.3fr 1fr;">
+                
+                <!-- Rooms Table -->
+                <div class="admin-table-card">
+                  <table class="admin-datatable">
+                    <thead>
+                      <tr>
+                        <th>Room Number</th>
+                        <th>Category Type</th>
+                        <th>Price/Night</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="owner-rooms-table-body"></tbody>
+                  </table>
+                </div>
+
+                <!-- Add Room Form -->
+                <div class="admin-form-card" style="padding: 20px; width: 100%;">
+                  <h3>Add Granular Room</h3>
+                  <form id="owner-add-room-form">
+                    <div class="modal-form-fields">
+                      <div class="form-field">
+                        <label>Room Number *</label>
+                        <input type="text" id="owner-new-room-number" required placeholder="e.g. 104">
+                      </div>
+                      <div class="form-field">
+                        <label>Room Category *</label>
+                        <select id="owner-new-room-type">
+                          <option value="Deluxe Double">Deluxe Double</option>
+                          <option value="Executive Suite">Executive Suite</option>
+                          <option value="Single Room">Single Room</option>
+                        </select>
+                      </div>
+                      <div class="form-field">
+                        <label>Capacity *</label>
+                        <input type="number" id="owner-new-room-capacity" min="1" max="5" value="2" required>
+                      </div>
+                      <div class="form-field">
+                        <label>Nightly Rate (₱) *</label>
+                        <input type="number" id="owner-new-room-price" required placeholder="e.g. 1599">
+                      </div>
+                    </div>
+                    <button type="submit" class="form-submit-btn" style="width: 100%; margin-top: 10px;">Publish Room Number</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Staff Provisioning -->
+            <div id="owner-panel-staff" class="hidden">
+              <div class="admin-trends-grid" style="grid-template-columns: 1.3fr 1fr;">
+                
+                <!-- Staff Table -->
+                <div class="admin-table-card">
+                  <table class="admin-datatable">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email Username</th>
+                        <th>Role Assigned</th>
+                      </tr>
+                    </thead>
+                    <tbody id="owner-staff-table-body"></tbody>
+                  </table>
+                </div>
+
+                <!-- Create Staff Form -->
+                <div class="admin-form-card" style="padding: 20px; width: 100%;">
+                  <h3>Provision Staff Account</h3>
+                  <form id="owner-add-staff-form">
+                    <div class="modal-form-fields">
+                      <div class="form-field">
+                        <label>Full Name *</label>
+                        <input type="text" id="owner-new-staff-name" required placeholder="e.g. Rajesh Kumar">
+                      </div>
+                      <div class="form-field">
+                        <label>Email Username *</label>
+                        <input type="email" id="owner-new-staff-email" required placeholder="staff-name@example.com">
+                      </div>
+                      <div class="form-field">
+                        <label>Default Password *</label>
+                        <input type="password" id="owner-new-staff-pass" value="password123" required>
+                      </div>
+                      <div class="form-field">
+                        <label>Operations Scope *</label>
+                        <select id="owner-new-staff-role">
+                          <option value="Full Operations">Full Operations</option>
+                          <option value="Front Desk">Front Desk Receptionist</option>
+                          <option value="Room Management">Room Management</option>
+                        </select>
+                      </div>
+                    </div>
+                    <button type="submit" class="form-submit-btn" style="width: 100%; margin-top: 10px;">Create Staff Login</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- 6. STAFF DASHBOARD VIEW -->
+    <section id="staff-dash-view" class="hidden">
+      <div class="container" style="padding: 40px 0;">
+        
+        <!-- Scoped Hotel Banner header -->
+        <div style="background-color: var(--oyo-dark); color: white; padding: 30px; border-radius: var(--radius-md); margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h1 id="staff-hotel-banner-title" style="font-family: var(--font-display); font-weight: 800; font-size: 28px;">OYO Townhouse 301 Metro Manila</h1>
+            <p id="staff-hotel-banner-location" style="opacity: 0.8; font-size: 13px; margin-top: 4px;"><i class="fas fa-map-marker-alt"></i> Malate, Manila, Metro Manila</p>
+          </div>
+          <span class="oyo-category-tag cat-townhouse" style="padding: 6px 14px; font-size: 12px;">STAFF ACTIVE SESSION</span>
+        </div>
+
+        <!-- Metric counters tiles -->
+        <div class="admin-stats-grid">
+          <div class="stat-widget-card">
+            <div class="stat-icon-wrap bk" style="background-color: #ffebe6; color: #ff5630;"><i class="fas fa-door-closed"></i></div>
+            <div class="stat-info-wrap">
+              <h4>Occupied Rooms</h4>
+              <p id="staff-metric-occupied">0 / 0</p>
+            </div>
+          </div>
+          <div class="stat-widget-card">
+            <div class="stat-icon-wrap rev" style="background-color: #deebff; color: #0747a6;"><i class="fas fa-plane-arrival"></i></div>
+            <div class="stat-info-wrap">
+              <h4>Today's Arrivals</h4>
+              <p id="staff-metric-arrivals">0</p>
+            </div>
+          </div>
+          <div class="stat-widget-card">
+            <div class="stat-icon-wrap ht" style="background-color: #ffebe6; color: #ff5630;"><i class="fas fa-plane-departure"></i></div>
+            <div class="stat-info-wrap">
+              <h4>Today's Departures</h4>
+              <p id="staff-metric-departures">0</p>
+            </div>
+          </div>
+          <div class="stat-widget-card">
+            <div class="stat-icon-wrap oc" style="background-color: #fff0b3; color: #974f00;"><i class="fas fa-broom"></i></div>
+            <div class="stat-info-wrap">
+              <h4>Cleaning Required</h4>
+              <p id="staff-metric-cleaning">0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Operations split area -->
+        <div class="listing-grid-split" style="grid-template-columns: 1fr 340px; margin-top: 30px;">
+          
+          <!-- Daily Reception table -->
+          <div class="listings-main-content">
+            <h3 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; margin-bottom: 20px;"><i class="fas fa-list-ul"></i> Reception Desk Ledger</h3>
+            <div class="admin-table-card">
+              <table class="admin-datatable" style="font-size: 12px;">
+                <thead>
+                  <tr>
+                    <th>Booking ID</th>
+                    <th>Room</th>
+                    <th>Guest</th>
+                    <th>Check In/Out</th>
+                    <th>Billing Charge</th>
+                    <th>Action Workflow</th>
+                  </tr>
+                </thead>
+                <tbody id="staff-bookings-table-body"></tbody>
+              </table>
+            </div>
+
+            <!-- Dynamic Room Board grid -->
+            <h3 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; margin: 40px 0 20px 0;"><i class="fas fa-door-open"></i> Interactive Room Status Board</h3>
+            <div class="cities-grid" id="staff-rooms-board-grid" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));"></div>
+          </div>
+
+          <!-- Housekeeping turnover board -->
+          <aside class="filters-sidebar-card">
+            <h3 class="filter-section-title" style="font-size: 13px;"><i class="fas fa-broom"></i> Housekeeping Turnover</h3>
+            <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin-bottom: 20px;">Rooms requiring standard sanitizing cleaning before release to the live booking pool.</p>
+            <div id="staff-housekeeping-list"></div>
+          </aside>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. ADMIN VIEW PANEL -->
+    <section id="admin-view" class="hidden">
+      <div class="admin-layout-split">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="admin-sidebar">
+          <div class="admin-sidebar-header">
+            <h3>Hotel Manager</h3>
+            <p>OYO Admin Panel</p>
+          </div>
+          
+          <ul class="admin-menu-list">
+            <!-- Toggles tabs inside main panel -->
+            <li class="admin-menu-item active" data-admin-tab="dashboard">
+              <i class="fas fa-chart-pie"></i> Dashboard Overview
+            </li>
+            <li class="admin-menu-item" data-admin-tab="owner-apps">
+              <i class="fas fa-mail-bulk"></i> Franchise Applications
+            </li>
+            <li class="admin-menu-item" data-admin-tab="hotels">
+              <i class="fas fa-hotel"></i> Manage Hotel Rooms
+            </li>
+            <li class="admin-menu-item" data-admin-tab="bookings">
+              <i class="fas fa-receipt"></i> Reservations Monitor
+            </li>
+          </ul>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="admin-main-panel">
+          
+          <!-- TAB 1: OVERVIEW DASHBOARD -->
+          <div id="admin-panel-dashboard">
+            <div class="admin-panel-header">
+              <h2>Dashboard Summary</h2>
+            </div>
+            
+            <div class="admin-stats-grid">
+              <div class="stat-widget-card">
+                <div class="stat-icon-wrap rev"><i class="fas fa-wallet"></i></div>
+                <div class="stat-info-wrap">
+                  <h4>Total Earnings</h4>
+                  <p id="admin-revenue-text">₱0</p>
+                </div>
+              </div>
+              <div class="stat-widget-card">
+                <div class="stat-icon-wrap bk"><i class="fas fa-calendar-check"></i></div>
+                <div class="stat-info-wrap">
+                  <h4>Total Bookings</h4>
+                  <p id="admin-bookings-text">0</p>
+                </div>
+              </div>
+              <div class="stat-widget-card">
+                <div class="stat-icon-wrap ht"><i class="fas fa-store"></i></div>
+                <div class="stat-info-wrap">
+                  <h4>Total Rooms</h4>
+                  <p id="admin-hotels-text">0</p>
+                </div>
+              </div>
+              <div class="stat-widget-card">
+                <div class="stat-icon-wrap oc"><i class="fas fa-percentage"></i></div>
+                <div class="stat-info-wrap">
+                  <h4>Occupancy Rate</h4>
+                  <p id="admin-occupancy-text">0%</p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Graphic Charts Grid -->
+            <div class="admin-trends-grid">
+              <div class="trends-chart-card">
+                <h3>Revenue by Destination Hubs</h3>
+                <div class="chart-visual-container" id="admin-sales-chart">
+                  <!-- Custom SVG Bar Chart -->
+                </div>
+              </div>
+              <div class="trends-chart-card">
+                <h3>Occupancy Guidelines</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-top: 10px;">
+                  Occupancy rates are generated dynamically based on active confirmed rooms bookings relative to the total registered property inventory in each municipal market.
+                </p>
+                <div style="text-align: center; margin-top: 24px; color: var(--oyo-primary); font-size: 48px;">
+                  <i class="fas fa-chart-line"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: FRANCHISE APPLICATIONS -->
+          <div id="admin-panel-owner-apps" class="hidden">
+            <div class="admin-panel-header">
+              <h2>Franchise Partner Registration</h2>
+            </div>
+            <div id="admin-owner-apps-container"></div>
+          </div>
+
+          <!-- TAB 3: MANAGE HOTELS LIST -->
+          <div id="admin-panel-hotels" class="hidden">
+            <div class="admin-panel-header">
+              <h2>Inventory Properties</h2>
+            </div>
+            
+            <div class="admin-table-card">
+              <div class="table-responsive">
+                <table class="admin-datatable">
+                  <thead>
+                    <tr>
+                      <th>Hotel Name & Destination</th>
+                      <th>Category</th>
+                      <th>Room Price</th>
+                      <th>Rating & Score</th>
+                      <th>System Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-hotels-table-body">
+                    <!-- Populated in JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: MANAGE RESERVATIONS -->
+          <div id="admin-panel-bookings" class="hidden">
+            <div class="admin-panel-header">
+              <h2>Reservations Logs</h2>
+            </div>
+            
+            <div class="admin-table-card">
+              <div class="table-responsive">
+                <table class="admin-datatable">
+                  <thead>
+                    <tr>
+                      <th>Booking ID</th>
+                      <th>OYO Room Details</th>
+                      <th>User/Guest Details</th>
+                      <th>Dates Blocked</th>
+                      <th>Total Pricing</th>
+                      <th>Status & Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-bookings-table-body">
+                    <!-- Populated in JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </main>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       FOOTER SECTION
+       ========================================================================== -->
+  <footer class="oyo-footer">
+    <div class="container">
+      <div class="footer-top-grid">
+        <div class="footer-column-info">
+          <h4>OYO Hotels</h4>
+          <p>Book premium lodging at standard economical prices. We deliver quality sanitization, robust security, and reliable comforts worldwide.</p>
+        </div>
+        
+        <div class="footer-column-info">
+          <h4>Top Cities</h4>
+          <ul class="footer-links-list">
+            <li><a href="#listings?city=Manila">OYO Hotels in Manila</a></li>
+            <li><a href="#listings?city=Cebu">OYO Hotels in Cebu</a></li>
+            <li><a href="#listings?city=Boracay">OYO Hotels in Boracay</a></li>
+            <li><a href="#listings?city=Davao">OYO Hotels in Davao</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-column-info">
+          <h4>Corporate Info</h4>
+          <ul class="footer-links-list">
+            <li><a href="#home">About Us</a></li>
+            <li><a href="#home">Careers</a></li>
+            <li><a href="#home">OYO for Business</a></li>
+            <li><a href="#home">Terms & Conditions</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-column-info">
+          <h4>Follow Us</h4>
+          <div class="footer-social-row">
+            <a href="https://facebook.com" target="_blank"><i class="fab fa-facebook"></i></a>
+            <a href="https://instagram.com" target="_blank"><i class="fab fa-instagram"></i></a>
+            <a href="https://twitter.com" target="_blank"><i class="fab fa-twitter"></i></a>
+            <a href="https://linkedin.com" target="_blank"><i class="fab fa-linkedin"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom-flex" style="margin-bottom: 60px;">
+        <p>&copy; 2026 OYO Hotels replica. Built for premium portfolio exhibition.</p>
+        <div class="footer-badges-row">
+          <span>OYO</span>
+          <span class="oyo-logo-dot" style="font-size: 24px; color: var(--oyo-primary);">.</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       MODAL 1: AUTHENTICATION (MEMBERSHIP / SIGN IN)
+       ========================================================================== -->
+  <div class="oyo-modal-overlay" id="auth-modal">
+    <div class="oyo-modal-card">
+      <button class="modal-close-btn" id="close-auth-modal">&times;</button>
+      
+      <div class="modal-header-banner">
+        <h3 id="auth-title-text">Sign In to OYO</h3>
+        <p id="auth-desc-text">Access your bookings, loyalty points, and premium deals.</p>
+      </div>
+      
+      <div class="modal-body-form">
+        <form id="oyo-auth-form">
+          <div class="modal-form-fields">
+            
+            <!-- Full Name (Only for registration state) -->
+            <div class="form-field hidden" id="auth-field-name">
+              <label>Full Name</label>
+              <input type="text" id="auth-input-name" placeholder="e.g. Aditya Sharma">
+            </div>
+
+            <!-- Role Selector (Only for registration state) -->
+            <div class="form-field hidden" id="auth-field-role">
+              <label>Register As</label>
+              <select id="auth-input-role" style="font-weight: 600;">
+                <option value="user" selected>Guest Traveler</option>
+                <option value="owner">Hotel Owner (Franchise Partner)</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label>Email Address</label>
+              <input type="email" id="auth-input-email" required placeholder="name@example.com">
+            </div>
+
+            <div class="form-field">
+              <label>Password</label>
+              <input type="password" id="auth-input-pass" required placeholder="••••••••">
+            </div>
+
+          </div>
+
+          <div class="modal-form-actions">
+            <button type="submit" class="modal-submit-btn" id="auth-submit-btn">Sign In</button>
+            <div class="modal-toggle-auth-state" id="auth-switch-state">
+              New to OYO? <span>Create Account</span>
+            </div>
+            <div style="font-size: 10px; color: var(--text-secondary); text-align: center; line-height: 1.4; margin-top: 10px;">
+              <strong>Testing Credentials:</strong><br>
+              Admin: <code>admin@gmail.com</code> | Password: <code>admin123</code><br>
+              Owner: <code>owner@oyo.com</code> | Staff: <code>staff-manila@example.com</code><br>
+              Password (for Owner/Staff/Guest): <code>password123</code>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 2: FIREBASE CONFIGURATION CREDENTIALS SETUP
+       ========================================================================== -->
+  <div class="oyo-modal-overlay" id="firebase-config-modal">
+    <div class="oyo-modal-card wide">
+      <button class="modal-close-btn" id="close-config-modal">&times;</button>
+      
+      <div class="modal-header-banner dark-theme">
+        <h3>Connect Firestore Database</h3>
+        <p>Integrate your real-time Google Cloud Firebase Firestore database.</p>
+      </div>
+      
+      <div class="modal-body-form">
+        <form id="firebase-config-form">
+          <div class="modal-form-fields">
+            <div class="form-field">
+              <label>Firebase SDK Configuration JSON</label>
+              <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.4;">
+                Paste the configuration object from your Firebase Console (Project Settings -> General -> Web App SDK Config):
+              </p>
+              <textarea class="firebase-json-textarea" id="firebase-json-input" placeholder='{
+  "apiKey": "AIzaSyA...",
+  "authDomain": "yourproject.firebaseapp.com",
+  "projectId": "yourproject",
+  "storageBucket": "yourproject.appspot.com",
+  "messagingSenderId": "12345678",
+  "appId": "1:1234..."
+}'></textarea>
+            </div>
+          </div>
+
+          <div class="modal-form-actions">
+            <button type="submit" class="modal-submit-btn dark-theme">Connect Firestore & Reload</button>
+            <p style="font-size: 10px; color: var(--text-muted); text-align: center; line-height: 1.4; margin-top: 4px;">
+              To revert back to simulated local database fallback, delete the text area content and click submit.
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 3: OWNER REGISTRATION APPLICATION FILINGS
+       ========================================================================== -->
+  <div class="oyo-modal-overlay" id="owner-register-modal">
+    <div class="oyo-modal-card wide">
+      <button class="modal-close-btn" id="close-owner-modal">&times;</button>
+      
+      <div class="modal-header-banner" style="background-color: var(--oyo-dark);">
+        <h3>OYO Franchise Application</h3>
+        <p>Partner with OYO and grow your hotel booking revenues exponentially.</p>
+      </div>
+      
+      <div class="modal-body-form">
+        <form id="owner-register-form">
+          <div class="modal-form-fields">
+            <div class="form-grid">
+              <div class="form-field">
+                <label>Full Legal Name *</label>
+                <input type="text" id="owner-app-name" required placeholder="e.g. Rajesh Malhotra">
+              </div>
+              <div class="form-field">
+                <label>Contact Mobile *</label>
+                <input type="text" id="owner-app-contact" required placeholder="e.g. +91 98100 45678">
+              </div>
+              <div class="form-field span-2">
+                <label>Proposed Franchise Business Name *</label>
+                <input type="text" id="owner-app-biz" required placeholder="e.g. Malhotra Palace Residency">
+              </div>
+              <div class="form-field">
+                <label>Business Registration Document Number *</label>
+                <input type="text" id="owner-app-reg" required placeholder="e.g. REG-IND-983716">
+              </div>
+              <div class="form-field">
+                <label>Proposed Hotel Address Market *</label>
+                <input type="text" id="owner-app-location" required placeholder="e.g. Malate, Manila">
+              </div>
+              <div class="form-field">
+                <label>Number of Standard Rooms *</label>
+                <input type="number" id="owner-app-rooms" min="5" value="15" required>
+              </div>
+              <div class="form-field">
+                <label>Proposed Star Rating *</label>
+                <select id="owner-app-rating">
+                  <option value="3 Star">3 Star Comfort</option>
+                  <option value="4 Star">4 Star Premium</option>
+                  <option value="5 Star">5 Star Luxury</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-form-actions" style="margin-top: 10px;">
+            <button type="submit" class="modal-submit-btn" style="background-color: var(--oyo-primary);">Submit Franchise Application</button>
+            <p style="font-size: 10px; color: var(--text-secondary); text-align: center; margin-top: 4px; line-height: 1.4;">
+              Applications are placed in the Administrator vetting queue. You can approve it immediately by switching to the Admin role!
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       JAVASCRIPT MODULE ENTRY POINT
+       ========================================================================== -->
+  <script type="module" src="app.js"></script>
+
+  <!-- Script for sidebar active states triggers inside Admin / Owner Views -->
+  <script>
+    // Sidebar menus links binders
+    document.querySelectorAll(".admin-menu-item").forEach(item => {
+      item.addEventListener("click", () => {
+        // Scope toggles based on admin vs owner dashboards
+        const parent = item.closest("aside");
+        const listItems = parent.querySelectorAll(".admin-menu-item");
+        
+        listItems.forEach(i => i.classList.remove("active"));
+        item.classList.add("active");
+        
+        const isAdmin = item.hasAttribute("data-admin-tab");
+        const prefix = isAdmin ? "admin-panel" : "owner-panel";
+        const val = isAdmin ? item.getAttribute("data-admin-tab") : item.getAttribute("data-owner-tab");
+
+        // Hide sibling panels
+        const siblings = isAdmin 
+          ? ["dashboard", "owner-apps", "hotels", "bookings"]
+          : ["summary", "rooms", "staff"];
+
+        siblings.forEach(s => {
+          const dom = document.getElementById(`${prefix}-${s}`);
+          if (dom) dom.classList.add("hidden");
+        });
+
+        // Unhide
+        const activeDom = document.getElementById(`${prefix}-${val}`);
+        if (activeDom) activeDom.classList.remove("hidden");
+      });
+    });
+  </script>
+</body>
+</html>
